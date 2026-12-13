@@ -2,11 +2,17 @@ from typing import List, Optional
 
 from fastapi import FastAPI
 from pydantic import BaseModel
+import database
 
 app = FastAPI()
-users =[]
+database.create_table()
+
+class UserCreate(BaseModel):
+    name: str
+    age: int
 
 class User(BaseModel):
+    id: int
     name: str
     age: int
 
@@ -22,34 +28,34 @@ class AllUsersResponse(BaseModel):
     users: List[User]
 
 @app.post("/add",response_model=UserResponse)
-def add(user: User):
-    users.append(user)
+def add(user: UserCreate):
+    new_user = database.insert_user(user)
     return {
         "success": True,
         "message": "User created successfully",
-        "user": user
+        "user": new_user
     }
 
 @app.get("/users/all",response_model=AllUsersResponse)
 def get_all_users():
+    users = database.get_all_user()
     return {
         "success": True,
         "message": "fetched all Users",
         "users": users
     }
 
-@app.delete("/users/last_delete",response_model=UserResponse)
-def delete_last_user():
-    if not users:
+@app.delete("/user/{id}",response_model=UserResponse)
+def delete_user(id: int):
+    is_deleted = database.delete_user(id)
+    if not is_deleted:
         return {
             "success": False,
-            "message": "No user to delete",
+            "message": "User not found",
             "user": None
         }
-    last_user = users[-1]
-    users.remove(last_user)
     return {
         "success": True,
-        "message": "User removed successfully",
-        "user": last_user
+        "message": "User deleted successfully",
+        "user": None
     }

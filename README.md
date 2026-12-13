@@ -1,76 +1,87 @@
 # FastAPI User API
 
-A small FastAPI application for creating users, listing users, and deleting the most recently added user. User data is stored in an in-memory list, so it resets whenever the application restarts.
+A small FastAPI application that creates, lists, and deletes users stored in a local SQLite database (`test.db`). SQLite generates each user's `id` when the user is created.
 
 ## Requirements
 
 - Python
-- FastAPI with its standard extras
+- FastAPI CLI and its standard dependencies
 
-Install the dependency:
+Install FastAPI in the project's active virtual environment:
 
 ```bash
-pip install "fastapi[standard]"
-pip install pydantic
+python -m pip install "fastapi[standard]"
 ```
-
-Pydantic is installed as a dependency of FastAPI, so it does not need a separate install.
 
 ## Run the application
 
-From the project directory:
+From the project directory, start the development server with:
 
 ```bash
-fastapi run main.py
+fastapi dev .\main.py
 ```
 
-For local development with automatic reload:
+On macOS or Linux, use `fastapi dev ./main.py`.
 
-```bash
-fastapi dev main.py
-```
+The interactive API docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs); ReDoc is at [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc).
 
-Open swagger in browser
-```bash
-http://127.0.0.1:8000/docs
-```
+## User data
 
-FastAPI's interactive API documentation is available at `/docs` on the server, and the alternative documentation is at `/redoc`.
-
-## User model
-
-Requests use this JSON shape:
+The create endpoint expects a name and age. Do not include `id`; the database assigns it.
 
 ```json
 {
-  "name": "Ada",
-  "age": 36
+  "name": "Darshan",
+  "age": 30
 }
 ```
 
-Both fields are required. `name` must be a string and `age` must be an integer.
+User objects returned by the API include the generated ID:
+
+```json
+{
+  "id": 1,
+  "name": "Darshan",
+  "age": 30
+}
+```
 
 ## Endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/name` | Create a user |
-| `GET` | `/users/all` | Return all users |
-| `DELETE` | `/users/last_delete` | Remove and return the last user |
+| `POST` | `/add` | Create a user and return the created user, including its ID |
+| `GET` | `/users/all` | Return all users, including their IDs |
+| `DELETE` | `/user/{id}` | Delete the user with the given ID |
 
-Successful responses include `success`, `message`, and either `user` or `users`. For example, a successful create response has this shape:
+### Create a user
+
+`POST /add`
+
+Example success response:
 
 ```json
 {
   "success": true,
   "message": "User created successfully",
   "user": {
-    "name": "Ada",
-    "age": 36
+    "id": 1,
+    "name": "Darshan",
+    "age": 30
   }
 }
 ```
 
-## Implementation note
+### List users
 
-The current `POST /name` handler calls `users.insert(user)` without the required list index, so it raises an error instead of creating a user. The delete endpoint also raises an error when the list is empty. These behaviors should be corrected in `main.py` for the documented operations to work as intended.
+`GET /users/all`
+
+The response contains a `users` array. Each item has `id`, `name`, and `age`.
+
+### Delete a user by ID
+
+`DELETE /user/1`
+
+On success, the response has `success: true` and `user: null`. If the ID does not exist, it has `success: false` and the message `User not found`.
+
+The database file is created in the application's current working directory when the app starts.
